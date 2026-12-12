@@ -654,7 +654,7 @@ void MainWindow::createMenus()
 
     movieMenu->addSeparator();
 
-    annotateMovieAction = movieMenu->addAction(tr("Annotations..."), annotationsWindow, &AnnotationsWindow::show);
+    annotateMovieAction = movieMenu->addAction(tr("Annotations..."), annotationsWindow, &AnnotationsWindow::show, QKeySequence("Alt+A"));
     bool recording_inactive = ((context->config.sc.recording != SharedConfig::NO_RECORDING) && (gameLoop->movie.loadMovie() == 0));
     annotateMovieAction->setEnabled(recording_inactive);
 
@@ -666,11 +666,11 @@ void MainWindow::createMenus()
     autoRestartAction->setToolTip("When checked, the game will automatically restart if closed, except when using the Stop button");
     disabledActionsOnStart.append(autoRestartAction);
 
-    movieMenu->addAction(tr("Input Editor..."), inputEditorWindow, &InputEditorWindow::show);
+    movieMenu->addAction(tr("Input Editor..."), inputEditorWindow, &InputEditorWindow::show, QKeySequence("Alt+I"));
 
     /* Tools Menu */
     QMenu *toolsMenu = menuBar()->addMenu(tr("Tools"));
-    configEncodeAction = toolsMenu->addAction(tr("Configure encode..."), encodeWindow, &EncodeWindow::exec);
+    configEncodeAction = toolsMenu->addAction(tr("Configure encode..."), encodeWindow, &EncodeWindow::exec, QKeySequence("Alt+E"));
     toggleEncodeAction = toolsMenu->addAction(tr("Start encode"), this, &MainWindow::slotToggleEncode);
     screenshotAction = toolsMenu->addAction(tr("Screenshot..."), this, &MainWindow::slotScreenshot);
 
@@ -701,13 +701,13 @@ void MainWindow::createMenus()
 
     toolsMenu->addSeparator();
 
-    toolsMenu->addAction(tr("Ram Search..."), ramSearchWindow, &RamSearchWindow::show);
-    toolsMenu->addAction(tr("Ram Watch..."), ramWatchWindow, &RamWatchWindow::show);
-    toolsMenu->addAction(tr("Hex Edit..."), hexViewWindow, &HexViewWindow::show);
+    toolsMenu->addAction(tr("Ram Search..."), ramSearchWindow, &RamSearchWindow::show, QKeySequence("Alt+S"));
+    toolsMenu->addAction(tr("Ram Watch..."), ramWatchWindow, &RamWatchWindow::show, QKeySequence("Alt+W"));
+    toolsMenu->addAction(tr("Hex Edit..."), hexViewWindow, &HexViewWindow::show, QKeySequence("Alt+H"));
 
     toolsMenu->addSeparator();
 
-    toolsMenu->addAction(tr("Lua Console..."), luaConsoleWindow, &LuaConsoleWindow::show);
+    toolsMenu->addAction(tr("Lua Console..."), luaConsoleWindow, &LuaConsoleWindow::show, QKeySequence("Alt+L"));
 
     toolsMenu->addSeparator();
 
