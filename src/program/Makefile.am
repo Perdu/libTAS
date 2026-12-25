@@ -83,6 +83,8 @@ libTAS_SOURCES = \
     GameEvents.cpp \
     GameEventsXcb.cpp \
     GameLoop.cpp \
+    RemoteControl.cpp \
+    RemoteControl.h \
     GameThread.cpp \
     KeyMapping.cpp \
     KeyMappingXcb.cpp \

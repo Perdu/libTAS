@@ -65,7 +65,7 @@ private:
 
     void sleepSendPreview();
 
-    void processInputs(AllInputs &ai);
+    void processInputs(AllInputs &ai, const AllInputs* remoteInputs = nullptr);
 
     void endFrameMessages(AllInputs &ai);
 

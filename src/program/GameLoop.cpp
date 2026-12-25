@@ -23,6 +23,9 @@
 #include "GameLoop.h"
 #include "GameThread.h"
 #include "GameEvents.h"
+#ifdef __linux__
+#include "RemoteControl.h"
+#endif
 #include "AutoDetect.h"
 #include "UnityPatching.h"
 
@@ -78,6 +81,10 @@ void GameLoop::start()
     init();
     initProcessMessages();
 
+#ifdef __linux__
+    RemoteControl remote(*context, *gameEvents, movie);
+#endif
+
     Lua::Callbacks::call(Lua::NamedLuaFunction::CallbackStartup);
 
     while (1)
@@ -104,7 +111,12 @@ void GameLoop::start()
                 return;
             }
 
-            int eventFlag = gameEvents->handleEvent();
+            int eventFlag = 0;
+#ifdef __linux__
+            eventFlag = remote.poll();
+#endif
+            if (!(eventFlag & GameEvents::RETURN_FLAG_EVENT))
+                eventFlag |= gameEvents->handleEvent();
 
             if (eventFlag & GameEvents::RETURN_FLAG_UPDATE)
                 emit uiChanged();
@@ -119,7 +131,11 @@ void GameLoop::start()
         } while (!endInnerLoop);
 
         AllInputs ai;
+#ifdef __linux__
+        processInputs(ai, remote.takeInputs());
+#else
         processInputs(ai);
+#endif
 
         /* Set the status to restart */
         if (ai.misc && (ai.misc->flags & (1 << SingleInput::FLAG_RESTART))) {
@@ -654,13 +670,25 @@ void GameLoop::sleepSendPreview()
 }
 
 
-void GameLoop::processInputs(AllInputs &ai)
+void GameLoop::processInputs(AllInputs &ai, const AllInputs* remoteInputs)
 {
     ai.clear();
 
     /* Don't record inputs if we are quitting */
     if (context->status == Context::QUITTING)
         return;
+
+    /* A remote device override takes precedence over Lua and locked inputs,
+     * but must be committed to the movie before transmitting it to the game. */
+    const auto applyRemote = [&]() {
+#ifdef __linux__
+        if (remoteInputs) {
+            RemoteControl::applyInputs(ai, *remoteInputs);
+            return true;
+        }
+#endif
+        return false;
+    };
 
     /* Record inputs or get inputs from movie file */
     switch (context->config.sc.recording) {
@@ -738,12 +766,14 @@ void GameLoop::processInputs(AllInputs &ai)
                     movie.setLockedInputs(ai);
 
                 /* Save inputs to moviefile */
-                movie.inputs->setInputs(ai, keep_inputs);
+                const bool overridden = applyRemote();
+                movie.inputs->setInputs(ai, keep_inputs || overridden);
 
                 AutoSave::update(context, movie);
             }
             else {
                 /* Just save the inputs into the backup movie */
+                applyRemote();
                 movie.inputs->setInputs(ai, false);
             }
             break;
@@ -774,7 +804,8 @@ void GameLoop::processInputs(AllInputs &ai)
                 Lua::Input::registerInputs(&ai);
                 Lua::Callbacks::call(Lua::NamedLuaFunction::CallbackInput);
                 bool modified_by_lua = Lua::Input::clearInputs();
-                if (modified_by_lua) {
+                const bool modified_by_remote = applyRemote();
+                if (modified_by_lua || modified_by_remote) {
                     movie.inputs->setInputs(ai, true);
                 }
 
@@ -816,6 +847,9 @@ void GameLoop::processInputs(AllInputs &ai)
                 Lua::Input::registerInputs(&ai);
                 Lua::Callbacks::call(Lua::NamedLuaFunction::CallbackInput);
                 Lua::Input::clearInputs();
+                /* At the exact end, a remote override can append a frame. */
+                if (applyRemote())
+                    movie.inputs->setInputs(ai, true);
             }
 
             /* Update controller inputs if controller window is shown */

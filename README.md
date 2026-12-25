@@ -102,6 +102,12 @@ Here are the default controls when the game has started:
 
 Note: the game starts up **paused**.
 
+## Programmatic control (optional)
+
+On Linux, set `LIBTAS_CONTROL_SOCKET` to an absolute path in a private directory
+to enable the local JSON control API. See [the remote control protocol](docs/remote-control.md)
+for savestates, frame stepping, input overrides and a Python client example.
+
 ## Run Windows games through Wine
 
 > [!IMPORTANT]
